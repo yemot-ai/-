@@ -81,6 +81,11 @@ private fun PhotoStudioApp() {
     var busy by remember { mutableStateOf(false) }
     var overlayText by remember { mutableStateOf("") }
     var textLayers by remember { mutableStateOf(listOf<String>()) }
+    var collageGap by remember { mutableFloatStateOf(14f) }
+    var collageColumns by remember { mutableIntStateOf(2) }
+    var collageCorner by remember { mutableFloatStateOf(18f) }
+    var collageBackground by remember { mutableStateOf(AndroidColor.WHITE) }
+    var collageRatio by remember { mutableStateOf("ריבוע") }
 
     val singlePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
@@ -119,7 +124,7 @@ private fun PhotoStudioApp() {
             ModeButton("קולאז׳", mode == "collage", Modifier.weight(1f)) { mode = "collage" }
         }
         Box(Modifier.weight(1f).fillMaxWidth().padding(16.dp).clip(RoundedCornerShape(24.dp)).background(Color(0xFF172235)), contentAlignment = Alignment.Center) {
-            val preview = if (mode == "collage") makeCollagePreview(collageImages) else current
+            val preview = if (mode == "collage") makeCollagePreview(collageImages, collageGap.toInt(), collageColumns, collageCorner, collageBackground, collageRatio) else current
             val displayPreview = if (mode == "edit" && preview != null) renderTextLayers(preview, textLayers) else preview
             if (displayPreview != null) {
                 Image(displayPreview.asImageBitmap(), contentDescription = "תצוגה מקדימה", modifier = Modifier.fillMaxSize().padding(8.dp), contentScale = ContentScale.Fit)
@@ -133,6 +138,33 @@ private fun PhotoStudioApp() {
             if (busy) CircularProgressIndicator(color = Color(0xFF70D7C7), modifier = Modifier.align(Alignment.Center))
         }
         Text(message, color = Color(0xFF9EACC2), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 20.dp))
+        if (mode == "collage") {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("עיצוב הקולאז׳", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("פריסת תמונות", color = Color(0xFF9EACC2), style = MaterialTheme.typography.labelSmall)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(1, 2, 3).forEach { count ->
+                        FilterChip(selected = collageColumns == count, onClick = { collageColumns = count }, label = { Text(count.toString() + " טורים") })
+                    }
+                }
+                Text("מרווח בין התמונות: " + collageGap.toInt() + " px", color = Color.White, style = MaterialTheme.typography.bodySmall)
+                Slider(value = collageGap, onValueChange = { collageGap = it }, valueRange = 0f..48f)
+                Text("עיגול פינות: " + collageCorner.toInt(), color = Color.White, style = MaterialTheme.typography.bodySmall)
+                Slider(value = collageCorner, onValueChange = { collageCorner = it }, valueRange = 0f..64f)
+                Text("יחס תמונה", color = Color(0xFF9EACC2), style = MaterialTheme.typography.labelSmall)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("ריבוע", "לרוחב", "לאורך").forEach { ratio ->
+                        FilterChip(selected = collageRatio == ratio, onClick = { collageRatio = ratio }, label = { Text(ratio) })
+                    }
+                }
+                Text("צבע רקע", color = Color(0xFF9EACC2), style = MaterialTheme.typography.labelSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    listOf(AndroidColor.WHITE, AndroidColor.BLACK, AndroidColor.rgb(18, 32, 54), AndroidColor.rgb(239, 224, 198), AndroidColor.rgb(112, 215, 199)).forEach { color ->
+                        Surface(onClick = { collageBackground = color }, modifier = Modifier.size(30.dp), color = Color(color), shape = CircleShape, border = if (collageBackground == color) androidx.compose.foundation.BorderStroke(2.dp, Color(0xFF70D7C7)) else null) {}
+                    }
+                }
+            }
+        }
         if (mode == "edit" && original != null) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -179,7 +211,7 @@ private fun PhotoStudioApp() {
             Button(onClick = {
                 scope.launch {
                     busy = true
-                    val output = withContext(Dispatchers.IO) { if (mode == "collage") makeCollage(collageImages) else current?.let { renderTextLayers(it, textLayers) } }
+                    val output = withContext(Dispatchers.IO) { if (mode == "collage") makeCollage(collageImages, collageGap.toInt(), collageColumns, collageCorner, collageBackground, collageRatio) else current?.let { renderTextLayers(it, textLayers) } }
                     val ok = output?.let { saveBitmap(context, it) } ?: false
                     message = if (ok) "נשמר בהצלחה בגלריה" else "לא ניתן לשמור כרגע"
                     busy = false
@@ -233,26 +265,32 @@ private fun renderAdjusted(source: Bitmap, brightness: Float, contrast: Float, s
     result
 } catch (_: Exception) { null }
 
-private fun makeCollagePreview(images: List<Bitmap>): Bitmap? = if (images.size >= 2) makeCollage(images) else null
+private fun makeCollagePreview(images: List<Bitmap>, gap: Int, columns: Int, corner: Float, background: Int, ratio: String): Bitmap? = if (images.size >= 2) makeCollage(images, gap, columns, corner, background, ratio) else null
 
-private fun makeCollage(images: List<Bitmap>): Bitmap? {
+private fun makeCollage(images: List<Bitmap>, gap: Int = 14, columns: Int = 2, corner: Float = 18f, background: Int = AndroidColor.WHITE, ratio: String = "ריבוע"): Bitmap? {
     return try {
         if (images.size < 2) null else {
-            val w = 1200; val h = 1200
+            val w = if (ratio == "לאורך") 1000 else if (ratio == "לרוחב") 1400 else 1200
+            val h = if (ratio == "לאורך") 1400 else if (ratio == "לרוחב") 1000 else 1200
             val output = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             val canvas = AndroidCanvas(output)
-            canvas.drawColor(AndroidColor.WHITE)
-            val gap = 12
-            val cols = if (images.size == 2 || images.size == 4) 2 else 3
+            canvas.drawColor(background)
+            val safeGap = gap.coerceIn(0, 64)
+            val cols = columns.coerceIn(1, 3)
             val rows = (images.size + cols - 1) / cols
-            val cellW = (w - gap * (cols + 1)) / cols
-            val cellH = (h - gap * (rows + 1)) / rows
+            val cellW = (w - safeGap * (cols + 1)) / cols
+            val cellH = (h - safeGap * (rows + 1)) / rows
             val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
             images.take(9).forEachIndexed { index, bmp ->
                 val col = index % cols; val row = index / cols
-                val left = gap + col * (cellW + gap); val top = gap + row * (cellH + gap)
+                val left = safeGap + col * (cellW + safeGap); val top = safeGap + row * (cellH + safeGap)
                 val src = centerCropRect(bmp.width, bmp.height, cellW, cellH)
-                canvas.drawBitmap(bmp, src, RectF(left.toFloat(), top.toFloat(), (left+cellW).toFloat(), (top+cellH).toFloat()), paint)
+                val rect = RectF(left.toFloat(), top.toFloat(), (left+cellW).toFloat(), (top+cellH).toFloat())
+                val save = canvas.save()
+                val path = android.graphics.Path().apply { addRoundRect(rect, corner.coerceIn(0f, 80f), corner.coerceIn(0f, 80f), android.graphics.Path.Direction.CW) }
+                canvas.clipPath(path)
+                canvas.drawBitmap(bmp, src, rect, paint)
+                canvas.restoreToCount(save)
             }
             output
         }
