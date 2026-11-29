@@ -203,26 +203,29 @@ private fun renderAdjusted(source: Bitmap, brightness: Float, contrast: Float, s
 
 private fun makeCollagePreview(images: List<Bitmap>): Bitmap? = if (images.size >= 2) makeCollage(images) else null
 
-private fun makeCollage(images: List<Bitmap>): Bitmap? = try {
-    if (images.size < 2) return null
-    val w = 1200; val h = 1200
-    val output = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-    val canvas = AndroidCanvas(output)
-    canvas.drawColor(AndroidColor.WHITE)
-    val gap = 12
-    val cols = if (images.size == 2 || images.size == 4) 2 else 3
-    val rows = (images.size + cols - 1) / cols
-    val cellW = (w - gap * (cols + 1)) / cols
-    val cellH = (h - gap * (rows + 1)) / rows
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    images.take(9).forEachIndexed { index, bmp ->
-        val col = index % cols; val row = index / cols
-        val left = gap + col * (cellW + gap); val top = gap + row * (cellH + gap)
-        val src = centerCropRect(bmp.width, bmp.height, cellW, cellH)
-        canvas.drawBitmap(bmp, src, RectF(left.toFloat(), top.toFloat(), (left+cellW).toFloat(), (top+cellH).toFloat()), paint)
-    }
-    output
-} catch (_: Exception) { null }
+private fun makeCollage(images: List<Bitmap>): Bitmap? {
+    return try {
+        if (images.size < 2) null else {
+            val w = 1200; val h = 1200
+            val output = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val canvas = AndroidCanvas(output)
+            canvas.drawColor(AndroidColor.WHITE)
+            val gap = 12
+            val cols = if (images.size == 2 || images.size == 4) 2 else 3
+            val rows = (images.size + cols - 1) / cols
+            val cellW = (w - gap * (cols + 1)) / cols
+            val cellH = (h - gap * (rows + 1)) / rows
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            images.take(9).forEachIndexed { index, bmp ->
+                val col = index % cols; val row = index / cols
+                val left = gap + col * (cellW + gap); val top = gap + row * (cellH + gap)
+                val src = centerCropRect(bmp.width, bmp.height, cellW, cellH)
+                canvas.drawBitmap(bmp, src, RectF(left.toFloat(), top.toFloat(), (left+cellW).toFloat(), (top+cellH).toFloat()), paint)
+            }
+            output
+        }
+    } catch (_: Exception) { null }
+}
 
 private fun centerCropRect(sw: Int, sh: Int, dw: Int, dh: Int): Rect {
     val sourceRatio = sw.toFloat() / sh
@@ -236,12 +239,16 @@ private fun centerCropRect(sw: Int, sh: Int, dw: Int, dh: Int): Rect {
     }
 }
 
-private fun saveBitmap(context: android.content.Context, bitmap: Bitmap): Boolean = try {
-    val values = ContentValues().apply {
-        put(MediaStore.Images.Media.DISPLAY_NAME, "HaKolMiTmunah_${System.currentTimeMillis()}.jpg")
-        put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-        put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/HaKolMiTmunah")
-    }
-    val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
-    context.contentResolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.JPEG, 94, it) } ?: false
-} catch (_: Exception) { false }
+private fun saveBitmap(context: android.content.Context, bitmap: Bitmap): Boolean {
+    return try {
+        val values = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, "HaKolMiTmunah_${System.currentTimeMillis()}.jpg")
+            put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+            put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/HaKolMiTmunah")
+        }
+        val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+        if (uri == null) false else context.contentResolver.openOutputStream(uri)?.use {
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 94, it)
+        } ?: false
+    } catch (_: Exception) { false }
+}
