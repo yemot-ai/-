@@ -53,11 +53,12 @@ object ProjectStore {
         File(dir, "project.json").writeText(root.toString())
     }
 
-    fun load(context: Context): StoredProject? = try {
-        val dir = projectDirectory(context)
-        val file = File(dir, "project.json")
-        if (!file.exists()) return null
-        val root = JSONObject(file.readText())
+    fun load(context: Context): StoredProject? {
+        return try {
+            val dir = projectDirectory(context)
+            val file = File(dir, "project.json")
+            if (!file.exists()) null else {
+            val root = JSONObject(file.readText())
         val array = root.getJSONArray("layers")
         val layers = buildList {
             for (i in 0 until array.length()) {
@@ -97,8 +98,10 @@ object ProjectStore {
                 }
             }
         }
-        StoredProject(layers, root.optInt("background", android.graphics.Color.WHITE))
-    } catch (_: Exception) {
-        null
+            StoredProject(layers, root.optInt("background", android.graphics.Color.WHITE))
+            }
+        } catch (_: Exception) {
+            null
+        }
     }
 }
