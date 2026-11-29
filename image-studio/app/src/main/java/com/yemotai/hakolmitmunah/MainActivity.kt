@@ -132,7 +132,7 @@ private fun HaKolStudio() {
         if (layers.isEmpty()) null else renderScene(layers, 1000, 1000, backgroundColor)
     }
 
-    Column(Modifier.fillMaxSize().background(Color(0xFF0A101D))) {
+    Column(Modifier.fillMaxSize().background(Color(0xFF0A101D)).verticalScroll(rememberScrollState())) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("הכל מתמונה", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
@@ -142,7 +142,7 @@ private fun HaKolStudio() {
         }
 
         Box(
-            Modifier.fillMaxWidth().weight(1f).padding(horizontal = 14.dp)
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp).aspectRatio(1f)
                 .clip(RoundedCornerShape(22.dp)).background(Color(0xFF172235))
                 .border(1.dp, Color(0xFF2C405C), RoundedCornerShape(22.dp))
         ) {
@@ -255,7 +255,7 @@ private fun HaKolStudio() {
         }
 
         Column(
-            Modifier.fillMaxWidth().weight(1.05f).verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 9.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (tool == StudioTool.DRAW) StudioCard("כלי ציור") {
