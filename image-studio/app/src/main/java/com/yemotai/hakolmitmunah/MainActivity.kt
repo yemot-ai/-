@@ -218,39 +218,61 @@ private fun HaKolStudio() {
 
         Text(status, color = Color(0xFF9EACC2), fontSize = 11.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp))
 
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            Button(onClick = { photosPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = !busy) {
-                Icon(Icons.Default.AddPhotoAlternate, contentDescription = null); Spacer(Modifier.width(5.dp)); Text("הוספת תמונות")
+        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = { photosPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    enabled = !busy, modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Default.AddPhotoAlternate, contentDescription = null)
+                    Spacer(Modifier.width(5.dp))
+                    Text("הוספת תמונות")
+                }
+                FilledTonalButton(
+                    onClick = {
+                        val target = selectedPhoto ?: layers.filterIsInstance<PhotoLayer>().firstOrNull { it.isBase }
+                        if (target == null) status = "בחר תמונה תחילה"
+                        else scope.launch {
+                            busy = true
+                            status = "ה-AI המקומי מפריד בין האדם לרקע…"
+                            try {
+                                val cutout = OfflineBackgroundRemover.remove(context, target.bitmap)
+                                changeLayer(target.id) { old -> if (old is PhotoLayer) old.copy(bitmap = cutout) else old }
+                                selectedId = target.id
+                                status = "הפרדת הרקע הושלמה במכשיר. ניתן להוסיף תמונה ולייצא PNG שקוף."
+                            } catch (e: Exception) {
+                                status = "הסרת הרקע נכשלה: ${e.message ?: "בדוק שהמודל המשולב קיים"}"
+                            } finally { busy = false }
+                        }
+                    },
+                    enabled = !busy && layers.filterIsInstance<PhotoLayer>().isNotEmpty(),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Default.ContentCut, contentDescription = null)
+                    Spacer(Modifier.width(5.dp))
+                    Text("הסרת רקע AI")
+                }
             }
-            FilledTonalButton(
-                onClick = {
-                    val target = selectedPhoto ?: layers.filterIsInstance<PhotoLayer>().firstOrNull { it.isBase }
-                    if (target == null) status = "בחר תמונה תחילה"
-                    else scope.launch {
-                        busy = true
-                        status = "ה-AI המקומי מפריד בין האדם לרקע…"
-                        try {
-                            val cutout = OfflineBackgroundRemover.remove(context, target.bitmap)
-                            changeLayer(target.id) { old -> if (old is PhotoLayer) old.copy(bitmap = cutout) else old }
-                            selectedId = target.id
-                            status = "הפרדת הרקע הושלמה במכשיר. ניתן להוסיף תמונה ולייצא PNG שקוף."
-                        } catch (e: Exception) {
-                            status = "הסרת הרקע נכשלה: ${e.message ?: "בדוק שהמודל המשולב קיים"}"
-                        } finally { busy = false }
-                    }
-                },
-                enabled = !busy && layers.filterIsInstance<PhotoLayer>().isNotEmpty()
-            ) {
-                Icon(Icons.Default.ContentCut, contentDescription = null); Spacer(Modifier.width(5.dp)); Text("הסרת רקע AI")
-            }
-            OutlinedButton(onClick = {
-                tool = if (tool == StudioTool.DRAW) StudioTool.SELECT else StudioTool.DRAW
-                status = if (tool == StudioTool.DRAW) "מצב ציור פעיל" else "מצב בחירה פעיל"
-            }) {
-                Icon(Icons.Default.Brush, contentDescription = null); Spacer(Modifier.width(5.dp)); Text(if (tool == StudioTool.DRAW) "בחירה" else "ציור")
-            }
-            OutlinedButton(onClick = { showLayerPanel = !showLayerPanel }) {
-                Icon(Icons.Default.Layers, contentDescription = null); Spacer(Modifier.width(5.dp)); Text("שכבות")
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = {
+                        tool = if (tool == StudioTool.DRAW) StudioTool.SELECT else StudioTool.DRAW
+                        status = if (tool == StudioTool.DRAW) "מצב ציור פעיל" else "מצב בחירה פעיל"
+                    },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Default.Brush, contentDescription = null)
+                    Spacer(Modifier.width(5.dp))
+                    Text(if (tool == StudioTool.DRAW) "בחירה" else "ציור")
+                }
+                OutlinedButton(
+                    onClick = { showLayerPanel = !showLayerPanel },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Default.Layers, contentDescription = null)
+                    Spacer(Modifier.width(5.dp))
+                    Text("שכבות")
+                }
             }
         }
 
