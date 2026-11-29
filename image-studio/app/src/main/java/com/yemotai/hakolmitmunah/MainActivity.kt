@@ -31,7 +31,11 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Collections
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.RotateRight
+import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material3.*
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,6 +79,8 @@ private fun PhotoStudioApp() {
     var saturation by remember { mutableFloatStateOf(1f) }
     var message by remember { mutableStateOf("בחר תמונה כדי להתחיל ליצור") }
     var busy by remember { mutableStateOf(false) }
+    var overlayText by remember { mutableStateOf("") }
+    var textLayers by remember { mutableStateOf(listOf<String>()) }
 
     val singlePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
@@ -114,8 +120,9 @@ private fun PhotoStudioApp() {
         }
         Box(Modifier.weight(1f).fillMaxWidth().padding(16.dp).clip(RoundedCornerShape(24.dp)).background(Color(0xFF172235)), contentAlignment = Alignment.Center) {
             val preview = if (mode == "collage") makeCollagePreview(collageImages) else current
-            if (preview != null) {
-                Image(preview.asImageBitmap(), contentDescription = "תצוגה מקדימה", modifier = Modifier.fillMaxSize().padding(8.dp), contentScale = ContentScale.Fit)
+            val displayPreview = if (mode == "edit" && preview != null) renderTextLayers(preview, textLayers) else preview
+            if (displayPreview != null) {
+                Image(displayPreview.asImageBitmap(), contentDescription = "תצוגה מקדימה", modifier = Modifier.fillMaxSize().padding(8.dp), contentScale = ContentScale.Fit)
             } else {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(24.dp)) {
                     Icon(if (mode == "collage") Icons.Default.Collections else Icons.Default.AddPhotoAlternate, contentDescription = null, tint = Color(0xFF70D7C7), modifier = Modifier.size(54.dp))
@@ -128,6 +135,31 @@ private fun PhotoStudioApp() {
         Text(message, color = Color(0xFF9EACC2), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 20.dp))
         if (mode == "edit" && original != null) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { current?.let { current = rotateBitmap(it) } }, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Default.RotateRight, contentDescription = null); Spacer(Modifier.width(4.dp)); Text("סיבוב")
+                    }
+                    OutlinedButton(onClick = { current?.let { current = cropSquare(it) } }, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Default.Crop, contentDescription = null); Spacer(Modifier.width(4.dp)); Text("חיתוך ריבוע")
+                    }
+                    OutlinedButton(onClick = { current = original; brightness=0f; contrast=1f; saturation=1f; textLayers=emptyList() }, modifier = Modifier.weight(1f)) {
+                        Text("איפוס")
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(value = overlayText, onValueChange = { overlayText = it }, label = { Text("טקסט להוספה") }, modifier = Modifier.weight(1f), singleLine = true)
+                    Spacer(Modifier.width(8.dp))
+                    Button(onClick = { if (overlayText.isNotBlank()) { textLayers = textLayers + overlayText.trim(); overlayText = "" } }, enabled = overlayText.isNotBlank()) { Text("הוסף") }
+                }
+                if (textLayers.isNotEmpty()) {
+                    Text("שכבות טקסט: ${textLayers.size}", color = Color(0xFF70D7C7), style = MaterialTheme.typography.labelMedium)
+                    textLayers.forEachIndexed { i, layer ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(layer, color = Color.White, modifier = Modifier.weight(1f), maxLines = 1)
+                            TextButton(onClick = { textLayers = textLayers.filterIndexed { index, _ -> index != i } }) { Text("הסר") }
+                        }
+                    }
+                }
                 Adjustment("בהירות", brightness, -80f, 80f) { brightness = it; current = renderAdjusted(original!!, brightness, contrast, saturation) }
                 Adjustment("ניגודיות", contrast, 0.5f, 1.8f) { contrast = it; current = renderAdjusted(original!!, brightness, contrast, saturation) }
                 Adjustment("רוויה", saturation, 0f, 2f) { saturation = it; current = renderAdjusted(original!!, brightness, contrast, saturation) }
@@ -147,7 +179,7 @@ private fun PhotoStudioApp() {
             Button(onClick = {
                 scope.launch {
                     busy = true
-                    val output = withContext(Dispatchers.IO) { if (mode == "collage") makeCollage(collageImages) else current }
+                    val output = withContext(Dispatchers.IO) { if (mode == "collage") makeCollage(collageImages) else current?.let { renderTextLayers(it, textLayers) } }
                     val ok = output?.let { saveBitmap(context, it) } ?: false
                     message = if (ok) "נשמר בהצלחה בגלריה" else "לא ניתן לשמור כרגע"
                     busy = false
@@ -238,6 +270,40 @@ private fun centerCropRect(sw: Int, sh: Int, dw: Int, dh: Int): Rect {
         Rect(0, (sh-height)/2, sw, (sh+height)/2)
     }
 }
+
+
+private fun rotateBitmap(source: Bitmap): Bitmap? = try {
+    val out = Bitmap.createBitmap(source.height, source.width, Bitmap.Config.ARGB_8888)
+    val canvas = AndroidCanvas(out)
+    val matrix = android.graphics.Matrix().apply { postTranslate(-source.width / 2f, -source.height / 2f); postRotate(90f); postTranslate(out.width / 2f, out.height / 2f) }
+    canvas.drawBitmap(source, matrix, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+    out
+} catch (_: Exception) { null }
+
+private fun cropSquare(source: Bitmap): Bitmap? = try {
+    val side = min(source.width, source.height)
+    val left = (source.width - side) / 2
+    val top = (source.height - side) / 2
+    Bitmap.createBitmap(source, left, top, side, side)
+} catch (_: Exception) { null }
+
+private fun renderTextLayers(source: Bitmap, layers: List<String>): Bitmap = try {
+    if (layers.isEmpty()) source else {
+        val out = source.copy(Bitmap.Config.ARGB_8888, true)
+        val canvas = AndroidCanvas(out)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = AndroidColor.WHITE
+            textAlign = Paint.Align.CENTER
+            textSize = max(34f, source.width * 0.065f)
+            typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+            setShadowLayer(5f, 2f, 2f, AndroidColor.BLACK)
+        }
+        val lineHeight = paint.textSize * 1.35f
+        val startY = source.height * 0.78f - (layers.size - 1) * lineHeight / 2f
+        layers.forEachIndexed { index, text -> canvas.drawText(text, source.width / 2f, startY + index * lineHeight, paint) }
+        out
+    }
+} catch (_: Exception) { source }
 
 private fun saveBitmap(context: android.content.Context, bitmap: Bitmap): Boolean {
     return try {
