@@ -26,6 +26,15 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+      - name: Fetch embedded offline segmentation model
+        run: |
+          mkdir -p image-studio/app/src/main/assets
+          MODEL="image-studio/app/src/main/assets/selfie_multiclass.tflite"
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite" \
+            --output "$MODEL"
+          echo "c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0  $MODEL" | sha256sum --check
+          test "$(stat -c '%s' "$MODEL")" -eq 16371837
       - name: Build debug APK
         run: gradle --no-daemon --stacktrace -p image-studio :app:assembleDebug
       - name: Verify APK package
@@ -35,10 +44,12 @@ jobs:
           unzip -t "$APK" | tail -n 1
           unzip -l "$APK" | grep -q "classes.dex"
           unzip -l "$APK" | grep -q "res/drawable/ic_app.xml"
+          unzip -l "$APK" | grep -q "assets/selfie_multiclass.tflite"
           SIZE_BYTES="$(stat -c '%s' "$APK")"
           MAX_BYTES=$((150 * 1024 * 1024))
           test "$SIZE_BYTES" -le "$MAX_BYTES"
           echo "APK size: $SIZE_BYTES bytes"
+          echo "Embedded offline AI model verified"
           APKSIGNER="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -type f -name apksigner 2>/dev/null | sort | tail -n 1)"
           if [ -n "$APKSIGNER" ]; then "$APKSIGNER" verify --verbose "$APK"; fi
       - name: Upload installable APK
