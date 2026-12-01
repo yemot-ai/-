@@ -59,12 +59,12 @@ private data class Cell(val x: Float, val y: Float, val w: Float, val h: Float)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = NColor.rgb(12, 18, 31)
+        window.statusBarColor = NColor.rgb(16, 17, 22)
         window.navigationBarColor = NColor.rgb(12, 18, 31)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(
-                primary = Color(0xFF79DCCB), secondary = Color(0xFFFFC978),
-                background = Color(0xFF0C121F), surface = Color(0xFF182438)
+                primary = Color(0xFFA78BFA), secondary = Color(0xFFF6C177),
+                background = Color(0xFF101116), surface = Color(0xFF1C1E27)
             )) { CollageStudio() }
         }
     }
@@ -104,23 +104,23 @@ private fun CollageStudio() {
 
     val cells = remember(photos.size, template) { makeCells(photos.size, template) }
     val preview = remember(photos, cells, ratio, gap, corner, border, borderColor, background) {
-        if (photos.isEmpty()) null else renderCollage(photos, cells, ratioWidth(ratio), ratioHeight(ratio), gap, corner, border, borderColor, background, 900)
+        if (photos.isEmpty()) null else renderCollage(photos, cells, ratioWidth(ratio), ratioHeight(ratio), gap, corner, border, borderColor, background, 480)
     }
 
-    Column(Modifier.fillMaxSize().background(Color(0xFF0C121F)).verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize().background(Color(0xFF101116)).verticalScroll(rememberScrollState())) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("קולאז׳ סטודיו", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text("קולאז׳ סטודיו", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
                 Text("יוצרים קולאז׳ים מעוצבים בכמה צעדים", color = Color(0xFF9EACC2), fontSize = 12.sp)
             }
-            Icon(Icons.Default.GridView, contentDescription = null, tint = Color(0xFF79DCCB), modifier = Modifier.size(30.dp))
+            Icon(Icons.Default.GridView, contentDescription = null, tint = Color(0xFFA78BFA), modifier = Modifier.size(30.dp))
         }
 
-        Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).clip(RoundedCornerShape(22.dp))
-            .background(Color(0xFF182438)).border(1.dp, Color(0xFF30425C), RoundedCornerShape(22.dp))
+        Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).clip(RoundedCornerShape(24.dp))
+            .background(Color(0xFF1C1E27)).border(1.dp, Color(0xFF303340), RoundedCornerShape(22.dp))
             .padding(10.dp), contentAlignment = Alignment.Center) {
             if (preview != null) {
-                Canvas(Modifier.fillMaxWidth().aspectRatio(ratioWidth(ratio).toFloat() / ratioHeight(ratio)).pointerInput(photos, selected) {
+                Canvas(Modifier.fillMaxWidth().aspectRatio(ratioWidth(ratio).toFloat() / ratioHeight(ratio)).pointerInput(selected, cells) {
                     detectTapGestures { p ->
                         if (cells.isNotEmpty()) {
                             val nx = p.x / size.width; val ny = p.y / size.height
@@ -128,7 +128,7 @@ private fun CollageStudio() {
                             if (hit >= 0) selected = hit
                         }
                     }
-                }.pointerInput(photos, selected) {
+                }.pointerInput(selected) {
                     detectDragGestures { change, drag ->
                         change.consume()
                         if (selected in photos.indices) {
@@ -249,7 +249,7 @@ private fun CollageStudio() {
 }
 
 @Composable private fun Panel(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF182438)).border(1.dp, Color(0xFF30425C), RoundedCornerShape(18.dp)).padding(13.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color(0xFF182438)).border(1.dp, Color(0xFF30425C), RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Text(title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         content()
     }
