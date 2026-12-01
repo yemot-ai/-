@@ -290,8 +290,8 @@ private fun makeCells(count: Int, template: Int): List<Cell> {
         4 -> gridCells(n, n, 1)
         5 -> if (n == 2) listOf(Cell(0f,0f,0.58f,1f),Cell(0.60f,0f,0.40f,1f)) else gridCells(n,2,(n+1)/2)
         6 -> masonryCells(n)
-        7 -> if(n >= 3) listOf(Cell(0f,0f,0.66f,0.49f),Cell(0.68f,0f,0.32f,0.49f),Cell(0f,0.51f,0.32f,0.49f),Cell(0.34f,0.51f,0.66f,0.49f)).take(n) else gridCells(n,2,1)
-        8 -> if(n >= 3) listOf(Cell(0f,0f,0.5f,0.5f),Cell(0.5f,0f,0.5f,0.5f),Cell(0f,0.5f,1f,0.5f)).take(n) else gridCells(n,2,1)
+        7 -> if(n >= 4) listOf(Cell(0f,0f,0.66f,0.49f),Cell(0.68f,0f,0.32f,0.49f),Cell(0f,0.51f,0.32f,0.49f),Cell(0.34f,0.51f,0.66f,0.49f)) + (4 until n).map { j -> Cell(((j-4)%3)*0.333f, 0.76f + ((j-4)/3)*0.12f, 0.32f, 0.11f) } else gridCells(n,2,1)
+        8 -> if(n >= 3) listOf(Cell(0f,0f,0.5f,0.5f),Cell(0.5f,0f,0.5f,0.5f),Cell(0f,0.5f,1f,0.5f)) + (3 until n).map { j -> Cell(((j-3)%3)*0.333f, 0.84f + ((j-3)/3)*0.08f, 0.32f, 0.07f) } else gridCells(n,2,1)
         9 -> gridCells(n, 1, n)
         else -> gridCells(n, kotlin.math.ceil(kotlin.math.sqrt(n.toDouble())).toInt(), kotlin.math.ceil(n.toDouble()/kotlin.math.ceil(kotlin.math.sqrt(n.toDouble()))).toInt())
     }
@@ -338,13 +338,15 @@ private fun renderCollage(photos: List<PhotoItem>, cells: List<Cell>, rw: Int, r
     }
     return out
 }
-private fun save(context: android.content.Context, bitmap: Bitmap, png: Boolean): Boolean = try {
-    val ext = if(png) "png" else "jpg"
-    val values = ContentValues().apply {
-        put(MediaStore.Images.Media.DISPLAY_NAME,"Collage_${System.currentTimeMillis()}.$ext")
-        put(MediaStore.Images.Media.MIME_TYPE,if(png) "image/png" else "image/jpeg")
-        put(MediaStore.Images.Media.RELATIVE_PATH,"Pictures/CollageStudio")
-    }
-    val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values) ?: return false
-    context.contentResolver.openOutputStream(uri)?.use { bitmap.compress(if(png) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG,96,it) } ?: false
-} catch(_:Exception) { false }
+private fun save(context: android.content.Context, bitmap: Bitmap, png: Boolean): Boolean {
+    return try {
+        val ext = if(png) "png" else "jpg"
+        val values = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME,"Collage_${System.currentTimeMillis()}.$ext")
+            put(MediaStore.Images.Media.MIME_TYPE,if(png) "image/png" else "image/jpeg")
+            put(MediaStore.Images.Media.RELATIVE_PATH,"Pictures/CollageStudio")
+        }
+        val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values) ?: return false
+        context.contentResolver.openOutputStream(uri)?.use { bitmap.compress(if(png) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG,96,it) } ?: false
+    } catch(_:Exception) { false }
+}
