@@ -199,7 +199,7 @@ private fun CollageStudio() {
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         photos.forEachIndexed { i, p ->
                             Box(Modifier.size(54.dp).clip(RoundedCornerShape(9.dp)).border(if (selected == i) 3.dp else 1.dp, if (selected == i) Color(0xFF79DCCB) else Color.Gray, RoundedCornerShape(9.dp)).clickable { selected = i }) {
-                                androidx.compose.foundation.Image(bitmap = androidx.compose.ui.graphics.asImageBitmap(p.bitmap), contentDescription = null, modifier = Modifier.fillMaxSize())
+                                androidx.compose.foundation.Image(bitmap = p.bitmap.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize())
                             }
                         }
                     }
