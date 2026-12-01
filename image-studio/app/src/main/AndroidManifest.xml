@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
         android:allowBackup="false"
-        android:label="הכל מתמונה"
+        android:label="קולאז׳ סטודיו"
         android:icon="@drawable/ic_app"
         android:roundIcon="@drawable/ic_app"
         android:supportsRtl="true"
