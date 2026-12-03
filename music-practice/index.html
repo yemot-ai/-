@@ -129,7 +129,7 @@ function pitch(buf,sr){
  }
  if(bestTau<0||bestCmnd>.34)return -1;
  const a=diff[bestTau-1]??diff[bestTau],b=diff[bestTau],c=diff[bestTau+1]??b;
- const denom=2*(2*b-a-c);const shift=Math.abs(denom)>1e-9?(a-c)/denom:0;
+ const denom=2*(a-2*b+c);const shift=Math.abs(denom)>1e-9?(a-c)/denom:0;
  const refined=bestTau+Math.max(-.5,Math.min(.5,shift));
  return refined>0?sr/refined:-1;
 }
