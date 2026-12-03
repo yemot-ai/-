@@ -121,7 +121,7 @@ function pitch(buf,sr){
    diff[tau]=sum;cumulative+=sum;
  }
  let bestTau=-1,bestCmnd=1;
- for(let tau=1;tau<=maxLag;tau++)diff[tau]=diff[tau]*tau/(diff.slice(1,tau+1).reduce((a,b)=>a+b,0)+1e-12);
+ let runningSum=0;for(let tau=1;tau<=maxLag;tau++){runningSum+=diff[tau];diff[tau]=diff[tau]*tau/(runningSum+1e-12)}
  for(let tau=minLag;tau<=maxLag;tau++){
    const cmnd=diff[tau];
    if(cmnd<bestCmnd){bestCmnd=cmnd;bestTau=tau}
