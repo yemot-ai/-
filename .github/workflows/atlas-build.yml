@@ -5,6 +5,7 @@ on:
     branches: [atlas-apk-build]
     paths:
       - "atlas-project-04.b64"
+      - ".github/workflows/atlas-build.yml"
   workflow_dispatch:
 
 permissions:
