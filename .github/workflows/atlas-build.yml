@@ -36,6 +36,8 @@ jobs:
         run: |
           cat atlas-project-*.b64 | base64 --decode > atlas-project.zip
           unzip -q atlas-project.zip
+      - name: Fix Android print import
+        run: sed -i 's/import android.app.PrintManager;/import android.print.PrintManager;/' AtlasWorkspaceAndroid/app/src/main/java/com/atlas/workspace/MainActivity.java
       - name: Build debug APK
         working-directory: AtlasWorkspaceAndroid
         run: gradle --no-daemon --stacktrace :app:assembleDebug
