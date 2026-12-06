@@ -7,6 +7,7 @@ on:
       - "atlas-project-04.b64"
       - ".github/workflows/atlas-build.yml"
       - "atlas-build-trigger.txt"
+      - "atlas-build-trigger-2.txt"
   workflow_dispatch:
 
 permissions:
