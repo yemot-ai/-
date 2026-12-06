@@ -1,0 +1,1 @@
+Build trigger after correcting obsolete Android SDK package name.
