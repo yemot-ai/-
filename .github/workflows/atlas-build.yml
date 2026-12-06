@@ -2,7 +2,7 @@ name: Build ATLAS Android APK
 
 on:
   push:
-    branches: [atlas-apk-build]
+    branches: [atlas-apk-build-v2]
     paths:
       - "atlas-project-04.b64"
       - ".github/workflows/atlas-build.yml"
