@@ -2,7 +2,7 @@ name: Build לימוד ותרגול למוזיקאים APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, music-practice-premium-upgrade]
     paths:
       - 'music-practice/**'
       - '.github/workflows/build-music-practice.yml'
